@@ -56,7 +56,7 @@ namespace CustomAvatar.Patches
                 .ThrowIfInvalid("`maxRootAngle > 180` branch not found")
                 .MatchForward(false, new CodeMatch(OpCodes.Ldc_R4, 0f), new CodeMatch(i => i.Branches(out rootHeadingOffset)))
                 .ThrowIfInvalid("`rootHeadingOffset != 0` branch not found")
-                .MatchForward(false, new CodeMatch(OpCodes.Ldarg_1), new CodeMatch(OpCodes.Ldfld), new CodeMatch(OpCodes.Call, AccessTools.DeclaredMethod(typeof(Quaternion), nameof(Quaternion.Inverse))))
+                .MatchForward(false, new CodeMatch(OpCodes.Ldarg_1), new CodeMatch(OpCodes.Ldfld), new CodeMatch(OpCodes.Call, AccessTools.DeclaredMethod(typeof(Quaternion), nameof(Quaternion.Inverse), [typeof(Quaternion)])))
                 .RemoveLabels(out List<Label> labels)
                 .ThrowIfInvalid("rootHeadingOffset result not found")
                 .Insert(
