@@ -57,7 +57,7 @@ namespace CustomAvatar.Player
 
                     if (playersPlace)
                     {
-                        _container.InstantiateComponent<EnvironmentObject>(playersPlace.gameObject);
+                        _container.InstantiateComponent<EnvironmentObject>(playersPlace.gameObject).disableMirrors = true;
                     }
                     else
                     {

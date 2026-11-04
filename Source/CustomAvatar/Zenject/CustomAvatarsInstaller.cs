@@ -19,6 +19,7 @@ using System.Threading.Tasks;
 using BGLib.AppFlow.Initialization;
 using CustomAvatar.Avatar;
 using CustomAvatar.Configuration;
+using CustomAvatar.Patches;
 using CustomAvatar.Player;
 using CustomAvatar.Rendering;
 using CustomAvatar.Tracking;
@@ -26,7 +27,6 @@ using CustomAvatar.Tracking.OpenVR;
 using CustomAvatar.Tracking.UnityXR;
 using CustomAvatar.Utilities;
 using Hive.Versioning;
-using SiraUtil.Affinity;
 using UnityEngine.XR;
 using Valve.VR;
 using Zenject;
@@ -96,7 +96,7 @@ namespace CustomAvatar.Zenject
             // helper classes
             Container.Bind<MirrorHelper>().AsTransient();
 
-            Container.Bind(typeof(IAffinity)).To<Patches.MirrorRendererSO>().AsSingle();
+            Container.Bind(typeof(IDisposable)).To<ShowAvatarInMirrors>().AsSingle();
         }
 
         protected override Task LoadResourcesBeforeInstallAsync(IInstallerRegistry registry, DiContainer container)

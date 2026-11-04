@@ -28,6 +28,8 @@ namespace CustomAvatar.Utilities
         {
             OpCodes.Ldloc_S,
             OpCodes.Ldloc,
+            OpCodes.Ldloca,
+            OpCodes.Ldloca_S,
         };
 
         private static readonly OpCode[] kStoreLocalCodes =

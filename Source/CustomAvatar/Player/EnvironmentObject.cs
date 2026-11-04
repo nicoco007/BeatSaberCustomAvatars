@@ -14,11 +14,9 @@
 //  You should have received a copy of the GNU Lesser General Public License
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-using System.Collections.Generic;
 using System.Linq;
 using CustomAvatar.Avatar;
 using CustomAvatar.Configuration;
-using CustomAvatar.Logging;
 using CustomAvatar.Utilities;
 using JetBrains.Annotations;
 using UnityEngine;
@@ -29,12 +27,11 @@ namespace CustomAvatar.Player
     [DisallowMultipleComponent]
     internal class EnvironmentObject : MonoBehaviour
     {
-        private static readonly Dictionary<MirrorRendererSO, MirrorRendererSO> kReplacedMirrorRenderers = new();
-
         private SaberBurnMarkSparkles[] _saberBurnMarkSparkles;
 
-        private ILogger<EnvironmentObject> _logger;
         private float _originalY;
+
+        public bool disableMirrors { get; set; }
 
         protected PlayerAvatarManager playerAvatarManager { get; private set; }
 
@@ -56,9 +53,8 @@ namespace CustomAvatar.Player
 
         [Inject]
         [UsedImplicitly]
-        private void Construct(ILogger<EnvironmentObject> logger, PlayerAvatarManager playerAvatarManager, Settings settings, BeatSaberUtilities beatSaberUtilities)
+        private void Construct(PlayerAvatarManager playerAvatarManager, Settings settings, BeatSaberUtilities beatSaberUtilities)
         {
-            _logger = logger;
             this.playerAvatarManager = playerAvatarManager;
             this.settings = settings;
             this.beatSaberUtilities = beatSaberUtilities;
@@ -71,7 +67,7 @@ namespace CustomAvatar.Player
             settings.floorHeightAdjust.changed += OnFloorHeightAdjustChanged;
 
             UpdateOffset();
-            CreateMirrors();
+            DisableMirrors();
         }
 
         protected virtual void OnDestroy()
@@ -95,35 +91,16 @@ namespace CustomAvatar.Player
 
         // TODO: this should be re-run when offset is changed; there are
         // no mirrors in the menu so this isn't currently a real problem
-        private void CreateMirrors()
+        private void DisableMirrors()
         {
-            if (playerAvatarManager.GetFloorOffset() == 0)
+            if (!disableMirrors || playerAvatarManager.GetFloorOffset() == 0)
             {
                 return;
             }
 
             foreach (Mirror mirror in GetComponentsInChildren<Mirror>())
             {
-                _logger.LogTrace($"Replacing {nameof(MirrorRendererSO)} on '{mirror.name}'");
-
-                MirrorRendererSO original = mirror._mirrorRenderer;
-
-                // Since every EnvironmentObject will move by the same amount, we can assume any mirror under
-                // any EnvironmentObject using a given MirrorRendererSO will be on the same plane.
-                if (!kReplacedMirrorRenderers.TryGetValue(original, out MirrorRendererSO renderer) || renderer == null)
-                {
-                    kReplacedMirrorRenderers.Remove(original);
-
-                    _logger.LogTrace($"Creating new {nameof(MirrorRendererSO)} for '{mirror.name}'");
-
-                    renderer = Instantiate(original);
-                    renderer.name = original.name + " (Moved Floor Instance)";
-
-                    // Since these MirrorRendererSOs are reused and never unloaded, might as well keep them in the dictionary as long as the game is running.
-                    kReplacedMirrorRenderers.Add(original, renderer);
-                }
-
-                mirror._mirrorRenderer = renderer;
+                mirror.enabled = false;
             }
         }
 
