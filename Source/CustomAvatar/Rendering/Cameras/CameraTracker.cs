@@ -22,6 +22,7 @@ using CustomAvatar.Utilities;
 using JetBrains.Annotations;
 using SiraUtil.Tools.FPFC;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.SpatialTracking;
 using UnityEngine.XR;
 using Zenject;
@@ -104,6 +105,24 @@ namespace CustomAvatar.Rendering.Cameras
             _activeCameraManager?.Add(this);
 
             UpdateCameraMask();
+            RenderPipelineManager.beginCameraRendering += RenderPipelineManager_beginCameraRendering;
+            RenderPipelineManager.endCameraRendering += RenderPipelineManager_endCameraRendering;
+        }
+
+        private void RenderPipelineManager_beginCameraRendering(ScriptableRenderContext context, Camera camera)
+        {
+            if (camera == this.camera)
+            {
+                OnPreCull();
+            }
+        }
+
+        private void RenderPipelineManager_endCameraRendering(ScriptableRenderContext context, Camera camera)
+        {
+            if (camera == this.camera)
+            {
+                OnPostRender();
+            }
         }
 
         protected virtual void OnPreCull()
@@ -163,6 +182,9 @@ namespace CustomAvatar.Rendering.Cameras
             }
 
             _activeCameraManager?.Remove(this);
+
+            RenderPipelineManager.beginCameraRendering -= RenderPipelineManager_beginCameraRendering;
+            RenderPipelineManager.endCameraRendering -= RenderPipelineManager_endCameraRendering;
         }
 
         [Inject]

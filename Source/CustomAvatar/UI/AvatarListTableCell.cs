@@ -150,6 +150,8 @@ namespace CustomAvatar.UI
 
         protected override void OnDestroy()
         {
+            base.OnDestroy();
+
             if (_listItem != null)
             {
                 _listItem.PropertyChanged -= OnPropertyChanged;

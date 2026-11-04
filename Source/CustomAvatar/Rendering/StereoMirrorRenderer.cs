@@ -22,7 +22,9 @@ using CustomAvatar.Configuration;
 using CustomAvatar.Utilities;
 using JetBrains.Annotations;
 using UnityEngine;
-using UnityEngine.XR;
+using UnityEngine.Experimental.Rendering;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using Zenject;
 
 namespace CustomAvatar.Rendering
@@ -34,22 +36,22 @@ namespace CustomAvatar.Rendering
         private const int kUserInterfaceLayer = 5;
         private const int kNonReflectedParticlesLayer = 19;
 
+        private static readonly Plane[] kFrustumPlanes = new Plane[6];
+
         private static readonly Type[] kCameraComponentsToKeep = { typeof(Camera), typeof(BloomPrePass) };
         private static readonly int kTexturePropertyId = Shader.PropertyToID("_ReflectionTex");
         private static readonly int[] kValidAntiAliasingValues = { 1, 2, 4, 8 };
-
-        private static readonly Rect kLeftRect = new(0f, 0f, 0.5f, 1f);
-        private static readonly Rect kRightRect = new(0.5f, 0f, 0.5f, 1f);
-        private static readonly Rect kFullRect = new(0f, 0f, 1f, 1f);
 
         private AssetLoader _assetLoader;
         private ActiveCameraManager _activeCameraManager;
         private Settings _settings;
 
         private Renderer _renderer;
+        private GameObject _gameObject;
         private Camera _mirrorCamera;
         private int _antiAliasing = 2;
         private readonly Dictionary<Camera, RenderTexture> _renderTextures = new();
+        private readonly UniversalRenderPipeline.SingleCameraRequest _requestData = new();
 
         public float renderScale { get; set; } = 1;
 
@@ -76,51 +78,76 @@ namespace CustomAvatar.Rendering
             _settings = settings;
         }
 
+        protected void OnEnable()
+        {
+            RenderPipelineExtensions.beginCameraRendering += RenderPipelineManager_beginCameraRendering;
+            RenderPipelineManager.endCameraRendering += RenderPipelineManager_endCameraRendering;
+        }
+
         protected void Start()
         {
             _renderer = GetComponent<Renderer>();
-            _renderer.material = new Material(_assetLoader.stereoMirrorShader);
+            _renderer.sharedMaterial = new Material(_assetLoader.stereoMirrorShader);
+
+            _gameObject = gameObject;
 
             CreateMirrorCamera();
         }
 
-        protected void Update()
+        protected void OnDisable()
         {
-            PrepareForNextFrame();
+            RenderPipelineExtensions.beginCameraRendering -= RenderPipelineManager_beginCameraRendering;
         }
 
-        protected void OnWillRenderObject()
+        protected void RenderPipelineManager_beginCameraRendering(ScriptableRenderContext context, Camera camera, XRPass xrPass)
         {
             Vector3 position = transform.position;
             Vector3 up = transform.up;
 
-            Texture mirrorTexture = GetMirrorTexture(position, up);
-
-            _renderer.material.SetTexture(kTexturePropertyId, mirrorTexture);
-        }
-
-        private void PrepareForNextFrame()
-        {
-            foreach (RenderTexture texture in _renderTextures.Values)
+            if (GetMirrorTexture(camera, position, up, xrPass, out RenderTexture mirrorTexture))
             {
-                RenderTexture.ReleaseTemporary(texture);
+                _renderer.enabled = true;
+                _renderer.sharedMaterial.SetTexture(kTexturePropertyId, mirrorTexture);
             }
-
-            _renderTextures.Clear();
+            else
+            {
+                _renderer.enabled = false;
+            }
         }
 
-        private Texture GetMirrorTexture(Vector3 reflectionPlanePosition, Vector3 reflectionPlaneNormal)
+        private void RenderPipelineManager_endCameraRendering(ScriptableRenderContext context, Camera camera)
         {
-            Camera camera = Camera.current;
-
-            if (!camera || camera == _mirrorCamera || renderScale <= 0)
+            if (_renderTextures.TryGetValue(camera, out RenderTexture renderTexture))
             {
-                return Texture2D.blackTexture;
+                RenderTexture.ReleaseTemporary(renderTexture);
+                _renderTextures.Remove(camera);
+            }
+        }
+
+        private bool GetMirrorTexture(Camera camera, Vector3 reflectionPlanePosition, Vector3 reflectionPlaneNormal, XRPass xrPass, out RenderTexture renderTexture)
+        {
+            renderTexture = null;
+
+            if (camera == _mirrorCamera || renderScale <= 0)
+            {
+                return false;
             }
 
             if (!_settings.mirror.renderInExternalCameras && camera != _activeCameraManager.current.camera)
             {
-                return Texture2D.blackTexture;
+                return false;
+            }
+
+            if (!_gameObject.activeInHierarchy || ((1 << _gameObject.layer) & camera.cullingMask) == 0)
+            {
+                return false;
+            }
+
+            GeometryUtility.CalculateFrustumPlanes(camera, kFrustumPlanes);
+
+            if (!GeometryUtility.TestPlanesAABB(kFrustumPlanes, _renderer.bounds))
+            {
+                return false;
             }
 
             Transform cameraTransform = camera.transform;
@@ -130,69 +157,101 @@ namespace CustomAvatar.Rendering
             // don't render if the camera is too close to the mirror to prevent errors
             if (plane.GetDistanceToPoint(cameraPosition) <= Mathf.Epsilon || (camera.orthographic && Mathf.Abs(Vector3.Dot(camera.transform.forward, reflectionPlaneNormal)) <= Mathf.Epsilon))
             {
-                return Texture2D.blackTexture;
+                return false;
             }
 
-            bool stereoEnabled = camera.stereoEnabled && XRSettings.stereoRenderingMode != XRSettings.StereoRenderingMode.MultiPass;
             int renderWidth = Mathf.RoundToInt(camera.pixelWidth * renderScale);
             int renderHeight = Mathf.RoundToInt(camera.pixelHeight * renderScale);
 
-            if (!_renderTextures.TryGetValue(camera, out RenderTexture renderTexture))
-            {
-                renderTexture = RenderTexture.GetTemporary(Mathf.Min(stereoEnabled ? renderWidth * 2 : renderWidth, SystemInfo.maxTextureSize), Mathf.Min(renderHeight, SystemInfo.maxTextureSize), 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Default, _antiAliasing);
-                _renderTextures[camera] = renderTexture;
-            }
+            RenderTextureDescriptor descriptor = new(Mathf.Min(renderWidth, SystemInfo.maxTextureSize), Mathf.Min(renderHeight, SystemInfo.maxTextureSize), RenderTextureFormat.ARGB32, 24, 0, RenderTextureReadWrite.Default);
 
-            UpdateMirrorCamera(camera, renderTexture);
+            UpdateMirrorCamera(camera);
 
             bool invertCulling = GL.invertCulling;
             GL.invertCulling = !invertCulling;
 
-            if (stereoEnabled)
+            try
             {
-                if (camera.stereoTargetEye is StereoTargetEyeMask.Both or StereoTargetEyeMask.Left)
+                if (xrPass.enabled)
                 {
-                    Vector3 targetPosition = camera.ViewportToWorldPoint(Vector3.zero, Camera.MonoOrStereoscopicEye.Left);
-                    Matrix4x4 stereoProjectionMatrix = camera.GetStereoProjectionMatrix(Camera.StereoscopicEye.Left);
+                    if (xrPass.singlePassEnabled)
+                    {
+                        descriptor.dimension = TextureDimension.Tex2DArray;
+                        descriptor.volumeDepth = xrPass.viewCount;
+                        renderTexture = RenderTexture.GetTemporary(descriptor);
 
-                    RenderMirror(targetPosition, cameraRotation, stereoProjectionMatrix, kLeftRect, reflectionPlanePosition, reflectionPlaneNormal);
+                        RenderTextureDescriptor msaaDescriptor = descriptor;
+                        msaaDescriptor.msaaSamples = _antiAliasing;
+                        msaaDescriptor.bindMS = false;
+
+                        RenderTexture msaaRenderTexture = RenderTexture.GetTemporary(msaaDescriptor);
+
+                        try
+                        {
+                            for (int i = 0; i < xrPass.viewCount; i++)
+                            {
+                                Matrix4x4 worldToCameraMatrix = xrPass.GetViewMatrix(i);
+                                Matrix4x4 stereoProjectionMatrix = xrPass.GetProjMatrix(i);
+                                Vector3 targetPosition = worldToCameraMatrix.inverse.GetPosition();
+
+                                RenderMirror(targetPosition, cameraRotation, stereoProjectionMatrix, worldToCameraMatrix, reflectionPlanePosition, reflectionPlaneNormal, msaaRenderTexture);
+
+                                if (msaaRenderTexture)
+                                {
+                                    Graphics.Blit(msaaRenderTexture, renderTexture, 0, i);
+                                }
+                            }
+                        }
+                        finally
+                        {
+                            RenderTexture.ReleaseTemporary(msaaRenderTexture);
+                        }
+                    }
+                    else
+                    {
+                        descriptor.msaaSamples = _antiAliasing;
+                        renderTexture = RenderTexture.GetTemporary(descriptor);
+
+                        Matrix4x4 worldToCameraMatrix = xrPass.GetViewMatrix();
+                        Matrix4x4 stereoProjectionMatrix = xrPass.GetProjMatrix();
+                        Vector3 targetPosition = worldToCameraMatrix.inverse.GetPosition();
+
+                        RenderMirror(targetPosition, cameraRotation, stereoProjectionMatrix, worldToCameraMatrix, reflectionPlanePosition, reflectionPlaneNormal, renderTexture);
+                    }
                 }
-
-                if (camera.stereoTargetEye is StereoTargetEyeMask.Both or StereoTargetEyeMask.Right)
+                else
                 {
-                    Vector3 targetPosition = camera.ViewportToWorldPoint(Vector3.zero, Camera.MonoOrStereoscopicEye.Right);
-                    Matrix4x4 stereoProjectionMatrix = camera.GetStereoProjectionMatrix(Camera.StereoscopicEye.Right);
+                    descriptor.msaaSamples = _antiAliasing;
+                    renderTexture = RenderTexture.GetTemporary(descriptor);
 
-                    RenderMirror(targetPosition, cameraRotation, stereoProjectionMatrix, kRightRect, reflectionPlanePosition, reflectionPlaneNormal);
+                    RenderMirror(cameraPosition, cameraRotation, camera.projectionMatrix, camera.worldToCameraMatrix, reflectionPlanePosition, reflectionPlaneNormal, renderTexture);
                 }
             }
-            else
+            finally
             {
-                Vector3 targetPosition = camera.ViewportToWorldPoint(Vector3.zero, camera.stereoActiveEye);
-                RenderMirror(targetPosition, cameraRotation, camera.projectionMatrix, kFullRect, reflectionPlanePosition, reflectionPlaneNormal);
+                GL.invertCulling = invertCulling;
+                GL.Flush();
             }
 
-            GL.invertCulling = invertCulling;
-            GL.Flush();
+            _renderTextures.Add(camera, renderTexture);
 
-            return renderTexture;
+            return true;
         }
 
-        private void RenderMirror(Vector3 cameraPosition, Quaternion cameraRotation, Matrix4x4 projectionMatrix, Rect screenRect, Vector3 reflectionPlanePosition, Vector3 reflectionPlaneNormal)
+        private void RenderMirror(Vector3 cameraPosition, Quaternion cameraRotation, Matrix4x4 projectionMatrix, Matrix4x4 worldToCameraMatrix, Vector3 reflectionPlanePosition, Vector3 reflectionPlaneNormal, RenderTexture renderTexture)
         {
-            _mirrorCamera.rect = screenRect;
             _mirrorCamera.projectionMatrix = projectionMatrix;
 
-            Matrix4x4 reflectionMatrix = CalculateReflectionMatrix(Plane(reflectionPlanePosition, reflectionPlaneNormal));
+            _mirrorCamera.transform.SetPositionAndRotation(ReflectPointAcrossPlane(cameraPosition, reflectionPlanePosition, reflectionPlaneNormal), Quaternion.LookRotation(ReflectVectorAcrossPlane(cameraRotation * Vector3.forward, reflectionPlaneNormal), ReflectVectorAcrossPlane(cameraRotation * Vector3.up, reflectionPlaneNormal)));
 
-            _mirrorCamera.ResetWorldToCameraMatrix();
-            _mirrorCamera.transform.SetPositionAndRotation(cameraPosition, cameraRotation);
-            _mirrorCamera.worldToCameraMatrix *= reflectionMatrix;
+            Matrix4x4 reflectionMatrix = CalculateReflectionMatrix(Plane(reflectionPlanePosition, reflectionPlaneNormal));
+            _mirrorCamera.worldToCameraMatrix = worldToCameraMatrix * reflectionMatrix;
 
             Vector4 clipPlane = CameraSpacePlane(_mirrorCamera.worldToCameraMatrix, reflectionPlanePosition, reflectionPlaneNormal);
-
             _mirrorCamera.projectionMatrix = _mirrorCamera.CalculateObliqueMatrix(clipPlane);
-            _mirrorCamera.Render();
+
+            _requestData.destination = renderTexture;
+            RenderPipeline.SubmitRenderRequest(_mirrorCamera, _requestData);
         }
 
         private void CreateMirrorCamera()
@@ -218,10 +277,10 @@ namespace CustomAvatar.Rendering
             _mirrorCamera.enabled = false;
         }
 
-        private void UpdateMirrorCamera(Camera currentCamera, RenderTexture renderTexture)
+        private void UpdateMirrorCamera(Camera currentCamera)
         {
             _mirrorCamera.CopyFrom(currentCamera);
-            _mirrorCamera.targetTexture = renderTexture;
+            _mirrorCamera.allowMSAA = true;
             _mirrorCamera.depthTextureMode = DepthTextureMode.None;
             _mirrorCamera.clearFlags = CameraClearFlags.Color;
             _mirrorCamera.cullingMask = (_mirrorCamera.cullingMask | AvatarLayers.kAllLayersMask) & ~(1 << kUserInterfaceLayer) & ~(1 << kNonReflectedParticlesLayer);
@@ -230,6 +289,18 @@ namespace CustomAvatar.Rendering
         private Vector4 Plane(Vector3 pos, Vector3 normal)
         {
             return new Vector4(normal.x, normal.y, normal.z, -Vector3.Dot(pos, normal));
+        }
+
+        private static Vector3 ReflectPointAcrossPlane(Vector3 point, Vector3 planePoint, Vector3 planeNormal)
+        {
+            Vector3 v = point - planePoint;
+            float dist = Vector3.Dot(v, planeNormal);
+            return point - 2f * dist * planeNormal;
+        }
+
+        private static Vector3 ReflectVectorAcrossPlane(Vector3 dir, Vector3 planeNormal)
+        {
+            return Vector3.Reflect(dir, planeNormal);
         }
 
         private Vector4 CameraSpacePlane(Matrix4x4 worldToCameraMatrix, Vector3 pos, Vector3 normal)

@@ -37,6 +37,8 @@
     <Reference Include="SiraUtil" />
     <Reference Include="Unity.InputSystem" />
     <Reference Include="Unity.Mathematics" />
+    <Reference Include="Unity.RenderPipelines.Core.Runtime" />
+    <Reference Include="Unity.RenderPipelines.Universal.Runtime" Publicize="True" />
     <Reference Include="Unity.TextMeshPro" />
     <Reference Include="Unity.XR.Hands" Publicize="True" />
     <Reference Include="Unity.XR.OpenXR" />

@@ -24,22 +24,24 @@ namespace CustomAvatar.Tracking
     internal class GenericDeviceProvider : IInitializable, IDeviceProvider, IDisposable
     {
         private readonly IVRPlatformHelper _platformHelper;
+        private readonly IXRSystemState _xrSystemState;
 
-        protected GenericDeviceProvider(IVRPlatformHelper platformHelper)
+        protected GenericDeviceProvider(IVRPlatformHelper platformHelper, IXRSystemState xrSystemState)
         {
             _platformHelper = platformHelper;
+            _xrSystemState = xrSystemState;
         }
 
         public event Action devicesChanged;
 
         public void Initialize()
         {
-            _platformHelper.controllersDidChangeReferenceEvent += OnControllersDidChangeReference;
+            _xrSystemState.AddListener(OnControllersDidChangeReference);
         }
 
         public void Dispose()
         {
-            _platformHelper.controllersDidChangeReferenceEvent -= OnControllersDidChangeReference;
+            _xrSystemState.RemoveListener(OnControllersDidChangeReference);
         }
 
         public bool TryGetDeviceState(DeviceUse deviceUse, out DeviceState deviceState)
@@ -75,9 +77,12 @@ namespace CustomAvatar.Tracking
             return true;
         }
 
-        private void OnControllersDidChangeReference()
+        private void OnControllersDidChangeReference(XRSystemEventType eventType)
         {
-            devicesChanged?.Invoke();
+            if (eventType is XRSystemEventType.ControllersDidChangeReference)
+            {
+                devicesChanged?.Invoke();
+            }
         }
     }
 }

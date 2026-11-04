@@ -2,7 +2,6 @@
 {
 	Properties
 	{
-		_ReflectionTex("Reflection Texture", 2D) = "white" {}
 	}
 
 	SubShader
@@ -30,8 +29,12 @@
 
 				UNITY_VERTEX_OUTPUT_STEREO
 			};
-
-			sampler2D _ReflectionTex;
+			
+			#ifdef UNITY_SINGLE_PASS_STEREO
+				UNITY_DECLARE_TEX2DARRAY(_ReflectionTex);
+			#else
+				UNITY_DECLARE_TEX2D(_ReflectionTex);
+			#endif
 
 			v2f vert(appdata v)
 			{
@@ -56,13 +59,11 @@
 				#ifdef UNITY_SINGLE_PASS_STEREO
 				float4 scaleOffset = unity_StereoScaleOffset[unity_StereoEyeIndex];
 				screenUV = (screenUV - scaleOffset.zw) / scaleOffset.xy;
+				return UNITY_SAMPLE_TEX2DARRAY(_ReflectionTex, float3(screenUV, unity_StereoEyeIndex));
+				#else
+				return UNITY_SAMPLE_TEX2D(_ReflectionTex, screenUV);
 				#endif
 
-				#if defined(UNITY_SINGLE_PASS_STEREO) || defined(UNITY_STEREO_INSTANCING_ENABLED)
-				return tex2D(_ReflectionTex, unity_StereoEyeIndex == 1 ? screenUV * float2(0.5, 1) + float2(0.5, 0) : screenUV * float2(0.5, 1));
-				#else
-				return tex2D(_ReflectionTex, screenUV);
-				#endif
 			}
 			ENDCG
 		}

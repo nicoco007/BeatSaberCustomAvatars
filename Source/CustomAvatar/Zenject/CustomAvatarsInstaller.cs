@@ -99,10 +99,6 @@ namespace CustomAvatar.Zenject
             Container.Bind(typeof(IAffinity)).To<Patches.MirrorRendererSO>().AsSingle();
         }
 
-        protected override void LoadResourcesBeforeInstall(IInstallerRegistry registry, DiContainer container)
-        {
-        }
-
         protected override Task LoadResourcesBeforeInstallAsync(IInstallerRegistry registry, DiContainer container)
         {
             _assetLoader = container.Instantiate<AssetLoader>();

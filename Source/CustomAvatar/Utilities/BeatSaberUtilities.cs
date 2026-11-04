@@ -29,20 +29,20 @@ namespace CustomAvatar.Utilities
 
         private readonly SettingsManager _settingsManager;
         private readonly SettingsApplicatorSO _settingsApplicator;
-        private readonly IVRPlatformHelper _vrPlatformHelper;
+        private readonly IXRSystemState _xrSystemState;
 
-        protected BeatSaberUtilities(SettingsManager settingsManager, SettingsApplicatorSO settingsApplicator, IVRPlatformHelper vrPlatformHelper)
+        protected BeatSaberUtilities(SettingsManager settingsManager, SettingsApplicatorSO settingsApplicator, IXRSystemState xrSystemState)
         {
             _settingsManager = settingsManager;
             _settingsApplicator = settingsApplicator;
-            _vrPlatformHelper = vrPlatformHelper;
+            _xrSystemState = xrSystemState;
         }
 
         public Vector3 roomCenter => _settingsManager.settings.room.center;
 
         public Quaternion roomRotation => Quaternion.Euler(0, _settingsManager.settings.room.rotation, 0);
 
-        public bool hasFocus => _vrPlatformHelper.hasInputFocus && _vrPlatformHelper.hasVrFocus;
+        public bool hasFocus => _xrSystemState.hasInputFocus && _xrSystemState.hasVrFocus;
 
         public event Action<Vector3, Quaternion> roomAdjustChanged;
 
@@ -53,25 +53,12 @@ namespace CustomAvatar.Utilities
         public void Initialize()
         {
             _settingsApplicator.roomTransformOffsetDidUpdateEvent += OnRoomTransformOffsetUpdated;
-
-            _vrPlatformHelper.inputFocusWasCapturedEvent += OnFocusWasChanged;
-            _vrPlatformHelper.inputFocusWasReleasedEvent += OnFocusWasChanged;
-            _vrPlatformHelper.vrFocusWasCapturedEvent += OnFocusWasChanged;
-            _vrPlatformHelper.vrFocusWasReleasedEvent += OnFocusWasChanged;
-            _vrPlatformHelper.controllersDidChangeReferenceEvent += OnControllersChanged;
-            _vrPlatformHelper.controllersDidDisconnectEvent += OnControllersChanged;
+            _xrSystemState.AddListener(OnSystemStateChanged);
         }
 
         public void Dispose()
         {
             _settingsApplicator.roomTransformOffsetDidUpdateEvent -= OnRoomTransformOffsetUpdated;
-
-            _vrPlatformHelper.inputFocusWasCapturedEvent -= OnFocusWasChanged;
-            _vrPlatformHelper.inputFocusWasReleasedEvent -= OnFocusWasChanged;
-            _vrPlatformHelper.vrFocusWasCapturedEvent -= OnFocusWasChanged;
-            _vrPlatformHelper.vrFocusWasReleasedEvent -= OnFocusWasChanged;
-            _vrPlatformHelper.controllersDidChangeReferenceEvent -= OnControllersChanged;
-            _vrPlatformHelper.controllersDidDisconnectEvent -= OnControllersChanged;
         }
 
         private void OnRoomTransformOffsetUpdated()
@@ -79,14 +66,21 @@ namespace CustomAvatar.Utilities
             roomAdjustChanged?.Invoke(roomCenter, roomRotation);
         }
 
-        private void OnFocusWasChanged()
+        private void OnSystemStateChanged(XRSystemEventType eventType)
         {
-            focusChanged?.Invoke(hasFocus);
-        }
+            switch (eventType)
+            {
+                case XRSystemEventType.InputFocusAcquired:
+                case XRSystemEventType.InputFocusLost:
+                case XRSystemEventType.VRFocusAcquired:
+                case XRSystemEventType.VRFocusLost:
+                    focusChanged?.Invoke(hasFocus);
+                    break;
 
-        private void OnControllersChanged()
-        {
-            controllersChanged?.Invoke();
+                case XRSystemEventType.ControllersDidChangeReference:
+                    controllersChanged?.Invoke();
+                    break;
+            }
         }
     }
 }
