@@ -29,6 +29,12 @@ namespace CustomAvatar.Rendering
 
         private readonly List<Transform> _from = new(64);
         private readonly List<Transform> _to = new(64);
+        private readonly List<Renderer> _fromRenderers = new(8);
+        private readonly List<Renderer> _toRenderers = new(8);
+        private readonly List<Transform> _fromBoundsSpace = new(8);
+        private readonly List<Transform> _toBoundsSpace = new(8);
+
+        private Matrix4x4 _reflectionMatrix;
 
         public void Set(Transform from)
         {
@@ -58,10 +64,24 @@ namespace CustomAvatar.Rendering
             MaterialPropertyBlock block = new();
             block.SetVector("_ReflectionPlane", new Vector4(plane.normal.x, plane.normal.y, plane.normal.z, plane.distance));
 
-            foreach (Renderer renderer in to.GetComponentsInChildren<Renderer>())
+            _reflectionMatrix = CalculateReflectionMatrix(plane);
+
+            from.GetComponentsInChildren(true, _fromRenderers);
+            to.GetComponentsInChildren(true, _toRenderers);
+
+            _fromBoundsSpace.Capacity = _fromRenderers.Capacity;
+            _toBoundsSpace.Capacity = _toBoundsSpace.Capacity;
+
+            _fromBoundsSpace.Clear();
+            _toBoundsSpace.Clear();
+
+            for (int i = 0; i < _toRenderers.Count; i++)
             {
-                renderer.shadowCastingMode = ShadowCastingMode.Off;
-                renderer.SetPropertyBlock(block);
+                _fromBoundsSpace.Add(BoundsSpace(_fromRenderers[i]));
+                _toBoundsSpace.Add(BoundsSpace(_toRenderers[i]));
+
+                _toRenderers[i].shadowCastingMode = ShadowCastingMode.Off;
+                _toRenderers[i].SetPropertyBlock(block);
             }
 
             gameObject.SetActive(true);
@@ -103,11 +123,66 @@ namespace CustomAvatar.Rendering
                 {
                     _to[i].CopyLocalTransformFrom(_from[i]);
                 }
+
+                for (int i = 0; i < _fromRenderers.Count; i++)
+                {
+                    ApplyMirroredBounds(_fromRenderers[i], _fromBoundsSpace[i], _toRenderers[i], _toBoundsSpace[i], _reflectionMatrix);
+                }
             }
             finally
             {
                 kOnBeforeRenderProfilerMarker.End();
             }
+        }
+
+        private static Matrix4x4 CalculateReflectionMatrix(Plane plane)
+        {
+            Vector3 normal = plane.normal;
+            float distance = plane.distance;
+
+            Matrix4x4 identity = Matrix4x4.identity;
+
+            identity.m00 = 1f - 2f * normal.x * normal.x;
+            identity.m01 = -2f * normal.x * normal.y;
+            identity.m02 = -2f * normal.x * normal.z;
+            identity.m03 = -2f * normal.x * distance;
+
+            identity.m10 = -2f * normal.y * normal.x;
+            identity.m11 = 1f - 2f * normal.y * normal.y;
+            identity.m12 = -2f * normal.y * normal.z;
+            identity.m13 = -2f * normal.y * distance;
+
+            identity.m20 = -2f * normal.z * normal.x;
+            identity.m21 = -2f * normal.z * normal.y;
+            identity.m22 = 1f - 2f * normal.z * normal.z;
+            identity.m23 = -2f * normal.z * distance;
+
+            return identity;
+        }
+
+        private static Transform BoundsSpace(Renderer r) => r is SkinnedMeshRenderer smr && smr.rootBone != null ? smr.rootBone : r.transform;
+
+        private static Bounds TransformBounds(Bounds b, Matrix4x4 m)
+        {
+            Vector3 c = m.MultiplyPoint3x4(b.center);
+            Vector3 e = b.extents;
+            Vector3 ne = new(
+                m.m00 * e.x + m.m01 * e.y + m.m02 * e.z,
+                m.m10 * e.x + m.m11 * e.y + m.m12 * e.z,
+                m.m20 * e.x + m.m21 * e.y + m.m22 * e.z);
+            return new Bounds(c, Vector3.zero) { extents = ne };
+        }
+
+        private static void ApplyMirroredBounds(Renderer source, Transform sourceTransform, Renderer target, Transform targetTransform, Matrix4x4 refl)
+        {
+            Matrix4x4 s2w = sourceTransform.localToWorldMatrix;
+            Matrix4x4 w2t = targetTransform.worldToLocalMatrix;
+
+            Bounds src = source.localBounds;
+            Bounds result = TransformBounds(src, w2t * s2w);               // original
+            result.Encapsulate(TransformBounds(src, w2t * refl * s2w));    // mirrored
+
+            target.localBounds = result;
         }
     }
 }
