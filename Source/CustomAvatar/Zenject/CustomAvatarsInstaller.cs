@@ -44,14 +44,16 @@ namespace CustomAvatar.Zenject
         private static readonly VersionRange kOpenVRVersionRange = new("^2.0.0");
 
         private AssetLoader _assetLoader;
+        private CalibrationDataLoader _calibrationDataLoader;
         private SettingsLoader _settingsLoader;
 
         public override void InstallBindings()
         {
             // settings
+            Container.Bind<IDisposable>().To<CalibrationDataLoader>().FromInstance(_calibrationDataLoader);
+            Container.Bind<CalibrationData>().FromInstance(_calibrationDataLoader.calibrationData);
             Container.Bind<IDisposable>().To<SettingsLoader>().FromInstance(_settingsLoader);
             Container.Bind<Settings>().FromInstance(_settingsLoader.settings);
-            Container.Bind(typeof(CalibrationData), typeof(IInitializable), typeof(IDisposable)).To<CalibrationData>().AsSingle();
 
             if (XRSettings.loadedDeviceName.IndexOf("OpenXR", StringComparison.OrdinalIgnoreCase) >= 0 || XRSettings.loadedDeviceName.IndexOf("OpenVR", StringComparison.OrdinalIgnoreCase) >= 0)
             {
@@ -104,8 +106,9 @@ namespace CustomAvatar.Zenject
         protected override Task LoadResourcesBeforeInstallAsync(IInstallerRegistry registry, DiContainer container)
         {
             _assetLoader = container.Instantiate<AssetLoader>();
+            _calibrationDataLoader = container.Instantiate<CalibrationDataLoader>();
             _settingsLoader = container.Instantiate<SettingsLoader>();
-            return Task.WhenAll(_assetLoader.LoadAssetsAsync(), _settingsLoader.LoadAsync());
+            return Task.WhenAll(_assetLoader.LoadAssetsAsync(), _calibrationDataLoader.LoadAsync(), _settingsLoader.LoadAsync());
         }
 
         private void BindOpenVR()
