@@ -26,7 +26,7 @@
     <DependsOn Include="DynamicBone" Version="^1.2.0" />
     <DependsOn Include="FinalIK" Version="^1.9.0" />
     <DependsOn Include="protobuf-net" Version="^3.0.0" />
-    <DependsOn Include="SiraUtil" Version="^3.4.0" />
+    <DependsOn Include="SiraUtil" Version="^3.5.0" />
   </ItemGroup>
   
   <ItemGroup>
