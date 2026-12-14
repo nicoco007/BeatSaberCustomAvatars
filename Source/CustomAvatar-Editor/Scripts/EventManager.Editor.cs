@@ -17,6 +17,8 @@
 using UnityEngine;
 using UnityEngine.Serialization;
 
+#pragma warning disable IDE0032
+
 namespace CustomAvatar
 {
     public partial class EventManager
@@ -39,3 +41,5 @@ namespace CustomAvatar
         public IntUnityEvent multiplierDecreased => _multiplierDecreased;
     }
 }
+
+#pragma warning restore IDE0032

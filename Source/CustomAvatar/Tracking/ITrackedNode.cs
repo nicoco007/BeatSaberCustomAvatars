@@ -20,14 +20,14 @@ namespace CustomAvatar.Tracking
 {
     internal interface ITrackedNode
     {
-        public DeviceUse deviceUse { get; }
+        DeviceUse deviceUse { get; }
 
-        public Transform transform { get; }
+        Transform transform { get; }
 
-        public Transform offset { get; }
+        Transform offset { get; }
 
-        public bool isTracking { get; set; }
+        bool isTracking { get; set; }
 
-        public bool isCalibrated { get; }
+        bool isCalibrated { get; }
     }
 }

@@ -18,8 +18,8 @@ namespace CustomAvatar.UI
 {
     public interface IViewControllerHost
     {
-        public abstract void DidActivate(bool firstActivation, bool addedToHierarchy, bool screenSystemEnabling);
+        void DidActivate(bool firstActivation, bool addedToHierarchy, bool screenSystemEnabling);
 
-        public abstract void DidDeactivate(bool removedFromHierarchy, bool screenSystemDisabling);
+        void DidDeactivate(bool removedFromHierarchy, bool screenSystemDisabling);
     }
 }

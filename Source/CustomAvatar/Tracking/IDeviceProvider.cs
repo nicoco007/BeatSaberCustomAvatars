@@ -20,7 +20,7 @@ namespace CustomAvatar.Tracking
 {
     internal interface IDeviceProvider
     {
-        public event Action devicesChanged;
+        event Action devicesChanged;
 
         bool TryGetDeviceState(DeviceUse deviceUse, out DeviceState deviceState);
     }

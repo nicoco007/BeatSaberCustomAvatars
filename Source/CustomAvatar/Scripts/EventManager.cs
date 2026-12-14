@@ -18,6 +18,8 @@ using System;
 using UnityEngine;
 using UnityEngine.Events;
 
+#pragma warning disable IDE0032
+
 // keeping root namespace for compatibility
 namespace CustomAvatar
 {
@@ -110,3 +112,5 @@ namespace CustomAvatar
         public class IntUnityEvent : UnityEvent<int> { }
     }
 }
+
+#pragma warning restore IDE0032

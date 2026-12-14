@@ -17,7 +17,6 @@
 using System;
 using BeatSaberMarkupLanguage;
 using BeatSaberMarkupLanguage.MenuButtons;
-using CustomAvatar.Logging;
 using HMUI;
 using Zenject;
 
@@ -25,7 +24,6 @@ namespace CustomAvatar.UI
 {
     internal class AvatarMenuFlowCoordinator : FlowCoordinator, IInitializable, IDisposable
     {
-        private ILogger<AvatarMenuFlowCoordinator> _logger;
         private MainFlowCoordinator _mainFlowCoordinator;
         private AvatarListViewController _avatarListViewController;
         private MirrorViewController _mirrorViewController;
@@ -52,15 +50,13 @@ namespace CustomAvatar.UI
         }
 
         [Inject]
-        private void Construct(
-            ILogger<AvatarMenuFlowCoordinator> logger,
+        public void Construct(
             MainFlowCoordinator mainFlowCoordinator,
             AvatarListViewController avatarListViewController,
             MirrorViewController mirrorViewController,
             SettingsViewController settingsViewController,
             MenuButtons menuButtons)
         {
-            _logger = logger;
             _mainFlowCoordinator = mainFlowCoordinator;
             _avatarListViewController = avatarListViewController;
             _mirrorViewController = mirrorViewController;

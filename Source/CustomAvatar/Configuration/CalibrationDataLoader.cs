@@ -20,6 +20,7 @@ using System.IO;
 using System.Threading.Tasks;
 using CustomAvatar.Logging;
 using IPA.Utilities;
+using JetBrains.Annotations;
 using ProtoBuf.Meta;
 using UnityEngine;
 
@@ -32,6 +33,7 @@ namespace CustomAvatar.Configuration
         private readonly ILogger<CalibrationDataLoader> _logger;
         private readonly RuntimeTypeModel _runtimeTypeModel;
 
+        [UsedImplicitly]
         private CalibrationDataLoader(ILogger<CalibrationDataLoader> logger)
         {
             _logger = logger;
