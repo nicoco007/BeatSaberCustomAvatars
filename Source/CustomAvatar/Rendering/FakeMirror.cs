@@ -19,6 +19,7 @@ using CustomAvatar.Avatar;
 using CustomAvatar.Utilities;
 using Unity.Profiling;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace CustomAvatar.Rendering
 {
@@ -50,6 +51,17 @@ namespace CustomAvatar.Rendering
             for (int i = 0; i < _to.Count; i++)
             {
                 _to[i].gameObject.layer = AvatarLayers.kMirror;
+            }
+
+            Plane plane = new(transform.forward, transform.position);
+
+            MaterialPropertyBlock block = new();
+            block.SetVector("_ReflectionPlane", new Vector4(plane.normal.x, plane.normal.y, plane.normal.z, plane.distance));
+
+            foreach (Renderer renderer in to.GetComponentsInChildren<Renderer>())
+            {
+                renderer.shadowCastingMode = ShadowCastingMode.Off;
+                renderer.SetPropertyBlock(block);
             }
 
             gameObject.SetActive(true);
