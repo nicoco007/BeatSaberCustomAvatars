@@ -31,6 +31,7 @@ namespace CustomAvatar.UI
         private static readonly Color kRegularTextColor = Color.white;
         private static readonly Color kErrorTextColor = new(0.65f, 0.11f, 0.16f);
 
+        [SerializeField] private Sprite _fallbackIcon;
         [SerializeField] private CanvasGroup _canvasGroup;
         [SerializeField] private ImageView _backgroundImage;
         [SerializeField] private CurvedTextMeshPro _nameText;
@@ -58,8 +59,10 @@ namespace CustomAvatar.UI
             }
         }
 
-        public void Init(LevelListTableCell originalTableCell, PlatformLeaderboardViewController platformLeaderboardViewController)
+        public void Init(LevelListTableCell originalTableCell, PlatformLeaderboardViewController platformLeaderboardViewController, Sprite fallbackIcon)
         {
+            _fallbackIcon = fallbackIcon;
+
             DestroyImmediate(originalTableCell._songBpmText.gameObject);
             DestroyImmediate(originalTableCell._songDurationText.gameObject);
             DestroyImmediate(originalTableCell._promoBadgeGo);
@@ -165,7 +168,7 @@ namespace CustomAvatar.UI
 
         private void UpdateData()
         {
-            _cover.sprite = listItem.icon;
+            _cover.sprite = listItem.icon != null ? listItem.icon : _fallbackIcon;
 
             if (listItem.loadException != null)
             {

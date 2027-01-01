@@ -156,7 +156,7 @@ namespace CustomAvatar.UI
 
             LevelListTableCell originalTableCell = gameObject.GetComponent<LevelListTableCell>();
             AvatarListTableCell tableCell = gameObject.AddComponent<AvatarListTableCell>();
-            tableCell.Init(originalTableCell, _leaderboardViewController);
+            tableCell.Init(originalTableCell, _leaderboardViewController, _blankAvatarSprite);
 
             DestroyImmediate(originalTableCell);
 
@@ -175,7 +175,7 @@ namespace CustomAvatar.UI
 
             if (_avatarManager.TryGetCachedAvatarInfo(selectedItem.fileName, out AvatarInfo avatarInfo))
             {
-                selectedItem.SetLoadedInfo(avatarInfo, _blankAvatarSprite);
+                selectedItem.SetLoadedInfo(avatarInfo);
             }
         }
 
@@ -207,7 +207,7 @@ namespace CustomAvatar.UI
                 {
                     if (_avatarManager.TryGetCachedAvatarInfo(fileName, out AvatarInfo avatarInfo))
                     {
-                        avatar = new AvatarListItem(avatarInfo, false, _blankAvatarSprite);
+                        avatar = new AvatarListItem(avatarInfo, false);
                     }
                     else
                     {
@@ -250,7 +250,7 @@ namespace CustomAvatar.UI
             {
                 if (_avatarManager.TryGetCachedAvatarInfo(fileName, out AvatarInfo avatarInfo))
                 {
-                    AvatarListItem item = new(avatarInfo, !force, _blankAvatarSprite);
+                    AvatarListItem item = new(avatarInfo, !force);
                     avatars.Add(item);
 
                     if (force)
@@ -293,7 +293,7 @@ namespace CustomAvatar.UI
 
                 if (_avatarManager.TryGetCachedAvatarInfo(avatar.fileName, out AvatarInfo avatarInfo))
                 {
-                    avatar.SetLoadedInfo(avatarInfo, _blankAvatarSprite);
+                    avatar.SetLoadedInfo(avatarInfo);
                 }
             }
             catch (Exception ex)
@@ -310,7 +310,7 @@ namespace CustomAvatar.UI
             {
                 AvatarInfo avatarInfo = await _avatarManager.GetAvatarInfo(avatar.fileName, avatar, forceReload);
 
-                avatar.SetLoadedInfo(avatarInfo, _blankAvatarSprite);
+                avatar.SetLoadedInfo(avatarInfo);
 
                 // in case the order is different with the actual name
                 ReloadData();

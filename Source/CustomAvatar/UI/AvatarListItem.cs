@@ -26,12 +26,12 @@ namespace CustomAvatar.UI
     {
         private bool _isLoaded;
 
-        public AvatarListItem(AvatarInfo avatar, bool isLoaded, Sprite fallbackIcon)
+        public AvatarListItem(AvatarInfo avatar, bool isLoaded)
         {
             _isLoaded = isLoaded;
             this.name = avatar.name;
             this.author = avatar.author;
-            this.icon = avatar.icon ? avatar.icon : fallbackIcon;
+            this.icon = avatar.icon;
             this.fileName = avatar.fileName;
             this.loadProgress = 0;
             this.loadException = null;
@@ -78,11 +78,11 @@ namespace CustomAvatar.UI
             NotifyPropertyChanged(nameof(loadProgress));
         }
 
-        public void SetLoadedInfo(AvatarInfo avatarInfo, Sprite fallbackIcon)
+        public void SetLoadedInfo(AvatarInfo avatarInfo)
         {
             name = avatarInfo.name;
             author = avatarInfo.author;
-            icon = avatarInfo.icon ? avatarInfo.icon : fallbackIcon;
+            icon = avatarInfo.icon;
             fileName = avatarInfo.fileName;
             isLoaded = true;
 
