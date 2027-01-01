@@ -395,7 +395,7 @@ namespace CustomAvatar.Player
 
         internal float GetFloorOffset(float eyeHeight)
         {
-            if (currentlySpawnedAvatar == null || _settings.floorHeightAdjust == FloorHeightAdjustMode.Off)
+            if (_settings.floorHeightAdjust == FloorHeightAdjustMode.Off || currentlySpawnedAvatar == null || !currentlySpawnedAvatar.prefab.isIKAvatar)
             {
                 return 0;
             }
