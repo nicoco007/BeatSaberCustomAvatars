@@ -16,14 +16,13 @@
 
 using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace CustomAvatar.UI.CustomTags
 {
     internal class ProgressBar : MonoBehaviour
     {
         [SerializeField]
-        private Image _bar;
+        private RectTransform _bar;
 
         [SerializeField]
         private TextMeshProUGUI _title;
@@ -39,15 +38,15 @@ namespace CustomAvatar.UI.CustomTags
 
         public float progress
         {
-            get => _bar.fillAmount;
+            get => _bar.anchorMax.x;
             set
             {
-                _bar.fillAmount = value;
+                _bar.anchorMax = new Vector2(value, 1);
                 _description.text = $"{value * 100:0}%";
             }
         }
 
-        public void Init(Image bar, TextMeshProUGUI title, TextMeshProUGUI description)
+        public void Init(RectTransform bar, TextMeshProUGUI title, TextMeshProUGUI description)
         {
             _bar = bar;
             _title = title;

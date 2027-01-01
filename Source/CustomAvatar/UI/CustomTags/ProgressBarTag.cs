@@ -19,12 +19,13 @@ using BGLib.Polyglot;
 using HMUI;
 using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace CustomAvatar.UI.CustomTags
 {
     internal class ProgressBarTag : BSMLTag
     {
+        private const float kDefaultSkew = 0.18f;
+
         private GameObject _prefab;
 
         public override string[] Aliases { get; } = ["ca.progress-bar"];
@@ -41,18 +42,30 @@ namespace CustomAvatar.UI.CustomTags
             containerTransform.anchorMax = new Vector2(0.5f, 0);
             containerTransform.sizeDelta = new Vector2(120, 0);
 
-            RectTransform progressBarTransform = (RectTransform)containerTransform.Find("DownloadingProgress");
-            progressBarTransform.name = "ProgressBar";
-            progressBarTransform.anchorMin = new Vector2(0.2f, 0.5f);
-            progressBarTransform.anchorMax = new Vector2(0.8f, 0.5f);
-
             RectTransform progressBackgroundTransform = (RectTransform)containerTransform.Find("DownloadingBG");
             progressBackgroundTransform.name = "ProgressBG";
             progressBackgroundTransform.anchorMin = new Vector2(0.2f, 0.5f);
             progressBackgroundTransform.anchorMax = new Vector2(0.8f, 0.5f);
 
-            Image progressBackgroundImage = progressBackgroundTransform.GetComponent<Image>();
-            progressBackgroundImage.color = new Color(1, 1, 1, 0.2f);
+            ImageView progressBackground = progressBackgroundTransform.GetComponent<ImageView>();
+            progressBackground.color = new Color(1, 1, 1, 0.2f);
+            progressBackground._skew = kDefaultSkew;
+            progressBackground.SetVerticesDirty();
+
+            RectTransform progressBarTransform = (RectTransform)containerTransform.Find("DownloadingProgress");
+            progressBarTransform.name = "ProgressBar";
+            progressBarTransform.SetParent(progressBackgroundTransform, false);
+            progressBarTransform.anchorMin = Vector2.zero;
+            progressBarTransform.anchorMax = new Vector2(0, 1);
+            progressBarTransform.pivot = progressBackgroundTransform.pivot;
+            progressBarTransform.offsetMin = Vector2.zero;
+            progressBarTransform.offsetMax = Vector2.zero;
+
+            ImageView progressBarImage = progressBarTransform.GetComponent<ImageView>();
+            progressBarImage.type = progressBackground.type;
+            progressBarImage.sprite = progressBackground.sprite;
+            progressBarImage._skew = progressBackground.skew;
+            progressBarImage.SetVerticesDirty();
 
             RectTransform progressTitleTransform = (RectTransform)containerTransform.Find("DownloadingText");
             progressTitleTransform.name = "ProgressTitle";
@@ -82,7 +95,7 @@ namespace CustomAvatar.UI.CustomTags
 
             containerGameObject.SetActive(false);
 
-            containerGameObject.AddComponent<ProgressBar>().Init(progressBarTransform.GetComponent<Image>(), title, description);
+            containerGameObject.AddComponent<ProgressBar>().Init(progressBarTransform, title, description);
 
             _prefab = containerGameObject;
         }

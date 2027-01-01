@@ -18,7 +18,6 @@ using System.ComponentModel;
 using HMUI;
 using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace CustomAvatar.UI
 {
@@ -38,7 +37,7 @@ namespace CustomAvatar.UI
         [SerializeField] private CurvedTextMeshPro _authorText;
         [SerializeField] private ImageView _cover;
         [SerializeField] private GameObject _progressObject;
-        [SerializeField] private Image _progressBar;
+        [SerializeField] private RectTransform _progressBar;
         [SerializeField] private TextMeshProUGUI _progressText;
 
         private AvatarListItem _listItem;
@@ -97,17 +96,29 @@ namespace CustomAvatar.UI
             _progressObject = containerTransform.gameObject;
             _progressObject.SetActive(true);
 
-            RectTransform progressBarTransform = (RectTransform)containerTransform.Find("DownloadingProgress");
-            progressBarTransform.name = "ProgressBar";
-            progressBarTransform.offsetMin = new Vector2(4, -0.75f);
-            progressBarTransform.offsetMax = new Vector2(-10, 0.75f);
-            _progressBar = progressBarTransform.GetComponent<Image>();
-            _progressBar.fillAmount = 0;
-
             RectTransform progressBackgroundTransform = (RectTransform)containerTransform.Find("DownloadingBG");
             progressBackgroundTransform.name = "ProgressBG";
             progressBackgroundTransform.offsetMin = new Vector2(4, -0.75f);
             progressBackgroundTransform.offsetMax = new Vector2(-10, 0.75f);
+
+            ImageView progressBackground = progressBackgroundTransform.GetComponent<ImageView>();
+            progressBackground._skew = _cover.skew;
+            progressBackground.SetVerticesDirty();
+
+            _progressBar = (RectTransform)containerTransform.Find("DownloadingProgress");
+            _progressBar.name = "ProgressBar";
+            _progressBar.SetParent(progressBackgroundTransform, false);
+            _progressBar.anchorMin = Vector2.zero;
+            _progressBar.anchorMax = new Vector2(0, 1);
+            _progressBar.pivot = progressBackgroundTransform.pivot;
+            _progressBar.offsetMin = Vector2.zero;
+            _progressBar.offsetMax = Vector2.zero;
+
+            ImageView progressBarImage = _progressBar.GetComponent<ImageView>();
+            progressBarImage.type = progressBackground.type;
+            progressBarImage.sprite = progressBackground.sprite;
+            progressBarImage._skew = progressBackground.skew;
+            progressBarImage.SetVerticesDirty();
 
             RectTransform progressTitleTransform = (RectTransform)containerTransform.Find("DownloadingText");
             DestroyImmediate(progressTitleTransform.gameObject);
@@ -189,7 +200,7 @@ namespace CustomAvatar.UI
                 _authorText.color = kRegularTextColor;
                 _authorText.gameObject.SetActive(listItem.isLoaded);
                 _progressObject.SetActive(!listItem.isLoaded);
-                _progressBar.fillAmount = listItem.loadProgress;
+                _progressBar.anchorMax = new Vector2(listItem.loadProgress, 1);
                 _progressText.text = $"{listItem.loadProgress * 100:0}%";
             }
 

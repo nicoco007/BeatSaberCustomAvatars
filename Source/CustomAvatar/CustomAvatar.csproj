@@ -9,7 +9,7 @@
     <Reference Include="BeatSaber.Multiplayer.Core" />
     <Reference Include="BeatSaber.GameSettings" />
     <Reference Include="BeatSaber.Settings" />
-    <Reference Include="BeatSaber.ViewSystem" />
+    <Reference Include="BeatSaber.ViewSystem" Publicize="True" />
     <Reference Include="BGLib.AppFlow" Publicize="True" />
     <Reference Include="BGLib.Polyglot" />
     <Reference Include="BGLib.SaveDataCore" />
