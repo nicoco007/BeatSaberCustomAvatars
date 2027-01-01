@@ -78,6 +78,13 @@ namespace CustomAvatar.UI
             NotifyPropertyChanged(nameof(loadProgress));
         }
 
+        public void ClearException()
+        {
+            loadException = null;
+
+            NotifyPropertyChanged(string.Empty);
+        }
+
         public void SetLoadedInfo(AvatarInfo avatarInfo)
         {
             name = avatarInfo.name;

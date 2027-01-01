@@ -120,7 +120,8 @@ namespace CustomAvatar.UI
             }
 
             await ReloadAvatars();
-            UpdateSelectedRow();
+
+            UpdateSelectedRow(true);
         }
 
         protected override void DidDeactivate(bool removedFromHierarchy, bool screenSystemDisabling)
@@ -170,7 +171,7 @@ namespace CustomAvatar.UI
 
         private void OnAvatarChanged(SpawnedAvatar avatar)
         {
-            int index = UpdateSelectedRow();
+            int index = UpdateSelectedRow(true);
             AvatarListItem selectedItem = avatars[index];
 
             if (_avatarManager.TryGetCachedAvatarInfo(selectedItem.fileName, out AvatarInfo avatarInfo))
@@ -289,6 +290,8 @@ namespace CustomAvatar.UI
         {
             try
             {
+                avatar.ClearException();
+
                 await _avatarManager.SwitchToAvatarAsync(avatar.fileName, new Progress<float>(value =>
                 {
                     _mirrorViewController.Report(value);
@@ -303,6 +306,8 @@ namespace CustomAvatar.UI
             catch (Exception ex)
             {
                 avatar.SetException(ex);
+
+                UpdateSelectedRow(false);
             }
         }
 
@@ -310,6 +315,8 @@ namespace CustomAvatar.UI
         {
             try
             {
+                avatar.ClearException();
+
                 AvatarInfo avatarInfo = await _avatarManager.GetAvatarInfo(avatar.fileName, avatar, forceReload);
 
                 avatar.SetLoadedInfo(avatarInfo);
@@ -339,7 +346,7 @@ namespace CustomAvatar.UI
             _tableView.ReloadDataKeepingPosition();
         }
 
-        private int UpdateSelectedRow()
+        private int UpdateSelectedRow(bool scroll)
         {
             int index = avatars.FindIndex(a => a.fileName == _avatarManager.currentAvatarFileName);
 
@@ -348,10 +355,19 @@ namespace CustomAvatar.UI
                 index = 0;
             }
 
+            if (avatars[index].loadException != null)
+            {
+                index = 0;
+            }
+
             if (!_tableView._selectedCellIdxs.Contains(index))
             {
                 _tableView.SelectCellWithIdx(index);
-                _tableView.ScrollToCellWithIdx(index, TableView.ScrollPositionType.Center, false);
+
+                if (scroll)
+                {
+                    _tableView.ScrollToCellWithIdx(index, TableView.ScrollPositionType.Center, false);
+                }
             }
 
             return index;

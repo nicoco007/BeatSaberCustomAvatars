@@ -183,7 +183,7 @@ namespace CustomAvatar.UI
         {
             if (listItem.loadException != null)
             {
-                interactable = false;
+                interactable = true;
                 _cover.sprite = _exceptionIcon;
                 _nameText.text = $"Failed to load {listItem.name}";
                 _nameText.color = kErrorTextColor;
