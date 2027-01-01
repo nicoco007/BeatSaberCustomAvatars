@@ -230,21 +230,22 @@ namespace CustomAvatar.Player
             return _avatarCacheStore.TryGetValue(fileName, out avatarInfo);
         }
 
-        internal async Task<AvatarInfo> GetAvatarInfo(string fileName, IProgress<float> progress, bool forceReload)
+        internal async Task<AvatarInfo> GetAvatarInfoAsync(string fileName, IProgress<float> progress, bool forceReload)
         {
             string fullPath = Path.Join(kCustomAvatarsPath, fileName);
 
-            if (!forceReload && TryGetCachedAvatarInfo(fileName, out AvatarInfo avatarInfo) && avatarInfo.IsForFile(fullPath))
+            if (!forceReload && TryGetCachedAvatarInfo(fileName, out AvatarInfo info) && info.IsForFile(fullPath))
             {
                 _logger.LogTrace($"Using cached information for '{fileName}'");
                 progress.Report(1);
             }
             else
             {
-                await LoadAndCacheAvatarAsync(fullPath, progress, CancellationToken.None);
+                info = await _avatarLoader.LoadInfoFromFileAsync(fullPath, progress, CancellationToken.None);
+                _avatarCacheStore.InsertOrUpdate(info);
             }
 
-            return _avatarCacheStore[fileName];
+            return info;
         }
 
         public Task LoadAvatarFromSettingsAsync()
@@ -324,9 +325,21 @@ namespace CustomAvatar.Player
             {
                 cancellationToken.ThrowIfCancellationRequested();
 
-                await _avatarCacheStore.InsertOrUpdateAsync(avatar, fullPath, cancellationToken);
+                AvatarInfo info = await AvatarInfo.CreateAsync(avatar.descriptor, fullPath);
 
-                return avatar;
+                try
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+
+                    _avatarCacheStore.InsertOrUpdate(info);
+
+                    return avatar;
+                }
+                catch
+                {
+                    info.Dispose();
+                    throw;
+                }
             }
             catch
             {

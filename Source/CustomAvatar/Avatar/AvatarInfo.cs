@@ -85,9 +85,8 @@ namespace CustomAvatar.Avatar
         [ProtoMember(8)]
         public DateTime timestamp { get; private init; }
 
-        public static async ValueTask<AvatarInfo> CreateAsync(AvatarPrefab avatar, string fullPath)
+        public static async ValueTask<AvatarInfo> CreateAsync(AvatarDescriptor descriptor, string fullPath)
         {
-            AvatarDescriptor descriptor = avatar.descriptor;
             string name = descriptor.name ?? kUnknown;
             FileInfo fileInfo = new(fullPath);
 

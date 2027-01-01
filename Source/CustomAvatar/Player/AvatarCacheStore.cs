@@ -18,8 +18,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
 using CustomAvatar.Avatar;
 using CustomAvatar.Utilities;
 using CustomAvatar.Utilities.Protobuf;
@@ -94,30 +92,16 @@ namespace CustomAvatar.Player
             _avatarInfoCollection.avatarInfos.Clear();
         }
 
-        public async Task<AvatarInfo> InsertOrUpdateAsync(AvatarPrefab avatar, string fullPath, CancellationToken cancellationToken)
+        public void InsertOrUpdate(AvatarInfo info)
         {
-            AvatarInfo info = await AvatarInfo.CreateAsync(avatar, fullPath);
+            string fileName = info.fileName;
 
-            try
+            if (_avatarInfoCollection.avatarInfos.TryGetValue(fileName, out AvatarInfo previous))
             {
-                cancellationToken.ThrowIfCancellationRequested();
-
-                string fileName = Path.GetFileName(fullPath);
-
-                if (_avatarInfoCollection.avatarInfos.TryGetValue(fileName, out AvatarInfo previous))
-                {
-                    previous.Dispose();
-                }
-
-                _avatarInfoCollection.avatarInfos[fileName] = info;
-
-                return info;
+                previous.Dispose();
             }
-            catch
-            {
-                info.Dispose();
-                throw;
-            }
+
+            _avatarInfoCollection.avatarInfos[fileName] = info;
         }
 
         public bool TryGetValue(string fileName, out AvatarInfo avatarInfo)

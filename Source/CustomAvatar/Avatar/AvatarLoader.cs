@@ -65,10 +65,73 @@ namespace CustomAvatar.Avatar
         public async Task<AvatarPrefab> LoadFromFileAsync(string path, IProgress<float> progress, CancellationToken cancellationToken)
         {
             if (string.IsNullOrEmpty(path)) throw new ArgumentNullException(nameof(path));
-            if (!UnityGame.OnMainThread) throw new InvalidOperationException($"{nameof(LoadFromFileAsync)} should only be called on the main thread");
+            if (!UnityGame.OnMainThread) throw new InvalidOperationException($"{nameof(LoadAssetBundleAsync)} should only be called on the main thread");
 
             string fullPath = Path.GetFullPath(path);
 
+            (AssetBundle assetBundle, GameObject prefabObject) = await LoadAssetBundleAsync(fullPath, progress, cancellationToken);
+
+            try
+            {
+                AvatarPrefab avatarPrefab = _container.InstantiateComponent<AvatarPrefab>(prefabObject);
+
+                prefabObject.hideFlags |= HideFlags.DontUnloadUnusedAsset;
+
+                try
+                {
+                    prefabObject.name = $"AvatarPrefab({avatarPrefab.descriptor.name})";
+                    prefabObject.SetActive(false);
+
+                    await ShaderRepair.FixShadersOnGameObjectAsync(prefabObject);
+
+                    cancellationToken.ThrowIfCancellationRequested();
+
+                    await assetBundle.UnloadAsync(false);
+
+                    return avatarPrefab;
+                }
+                finally
+                {
+                    prefabObject.hideFlags &= ~HideFlags.DontUnloadUnusedAsset;
+                }
+            }
+            catch
+            {
+                await assetBundle.UnloadAsync(true);
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// Load an avatar from a file.
+        /// </summary>
+        /// <param name="path">Path to the .avatar file.</param>
+        /// <param name="progress">The <see cref="IProgress{T}"/> to use to report loading progress.</param>
+        /// <param name="cancellationToken">A <see cref="CancellationToken"/> used to propagate notification that the operation should be canceled.</param>
+        /// <returns>A <see cref="Task{T}"/> that completes once the avatar has loaded.</returns>
+        internal async Task<AvatarInfo> LoadInfoFromFileAsync(string path, IProgress<float> progress, CancellationToken cancellationToken)
+        {
+            string fullPath = Path.GetFullPath(path);
+
+            (AssetBundle assetBundle, GameObject prefabObject) = await LoadAssetBundleAsync(fullPath, progress, cancellationToken);
+
+            try
+            {
+                if (!prefabObject.TryGetComponent(out AvatarDescriptor descriptor))
+                {
+                    throw new AvatarLoadException($"Asset bundle '{fullPath}' does not contain an {nameof(AvatarDescriptor)}");
+                }
+
+                return await AvatarInfo.CreateAsync(descriptor, fullPath);
+            }
+            finally
+            {
+                await assetBundle.UnloadAsync(true);
+            }
+        }
+
+        private async Task<(AssetBundle assetBundle, GameObject prefabObject)> LoadAssetBundleAsync(string fullPath, IProgress<float> progress, CancellationToken cancellationToken)
+        {
             if (!File.Exists(fullPath))
             {
                 throw new IOException($"File '{fullPath}' does not exist");
@@ -119,38 +182,12 @@ namespace CustomAvatar.Avatar
 
                 cancellationToken.ThrowIfCancellationRequested();
 
-                AvatarPrefab avatarPrefab = _container.InstantiateComponent<AvatarPrefab>(prefabObject);
-
-                try
-                {
-                    prefabObject.hideFlags |= HideFlags.DontUnloadUnusedAsset;
-                    prefabObject.name = $"AvatarPrefab({avatarPrefab.descriptor.name})";
-                    prefabObject.SetActive(false);
-
-                    await ShaderRepair.FixShadersOnGameObjectAsync(prefabObject);
-
-                    cancellationToken.ThrowIfCancellationRequested();
-
-                    await assetBundle.UnloadAsync(false);
-
-                    return avatarPrefab;
-                }
-                finally
-                {
-                    prefabObject.hideFlags &= ~HideFlags.DontUnloadUnusedAsset;
-                }
+                return (assetBundle, prefabObject);
             }
             catch
             {
                 await assetBundle.UnloadAsync(true);
                 throw;
-            }
-            finally
-            {
-                if (assetBundle != null)
-                {
-                    assetBundle.hideFlags &= ~HideFlags.DontUnloadUnusedAsset;
-                }
             }
         }
     }

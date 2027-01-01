@@ -317,7 +317,7 @@ namespace CustomAvatar.UI
             {
                 avatar.ClearException();
 
-                AvatarInfo avatarInfo = await _avatarManager.GetAvatarInfo(avatar.fileName, avatar, forceReload);
+                AvatarInfo avatarInfo = await _avatarManager.GetAvatarInfoAsync(avatar.fileName, avatar, forceReload);
 
                 avatar.SetLoadedInfo(avatarInfo);
 
