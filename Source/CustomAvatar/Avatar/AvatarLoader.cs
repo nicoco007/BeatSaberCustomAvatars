@@ -15,7 +15,6 @@
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -40,8 +39,6 @@ namespace CustomAvatar.Avatar
         private readonly ILogger<AvatarLoader> _logger;
         private readonly DiContainer _container;
 
-        private readonly Dictionary<string, Task<AvatarPrefab>> _tasks = [];
-
         private protected AvatarLoader(ILogger<AvatarLoader> logger, DiContainer container)
         {
             _logger = logger;
@@ -65,7 +62,7 @@ namespace CustomAvatar.Avatar
         /// <param name="progress">The <see cref="IProgress{T}"/> to use to report loading progress.</param>
         /// <param name="cancellationToken">A <see cref="CancellationToken"/> used to propagate notification that the operation should be canceled.</param>
         /// <returns>A <see cref="Task{T}"/> that completes once the avatar has loaded.</returns>
-        public Task<AvatarPrefab> LoadFromFileAsync(string path, IProgress<float> progress, CancellationToken cancellationToken)
+        public async Task<AvatarPrefab> LoadFromFileAsync(string path, IProgress<float> progress, CancellationToken cancellationToken)
         {
             if (string.IsNullOrEmpty(path)) throw new ArgumentNullException(nameof(path));
             if (!UnityGame.OnMainThread) throw new InvalidOperationException($"{nameof(LoadFromFileAsync)} should only be called on the main thread");
@@ -77,21 +74,8 @@ namespace CustomAvatar.Avatar
                 throw new IOException($"File '{fullPath}' does not exist");
             }
 
-            // prevent Unity from complaining that we're loading the same asset bundle more than once concurrently
-            if (_tasks.TryGetValue(fullPath, out Task<AvatarPrefab> task))
-            {
-                return task;
-            }
-
             _logger.LogInformation($"Loading avatar from '{fullPath}'");
 
-            task = LoadAssetBundle(fullPath, progress, cancellationToken);
-            _tasks.Add(fullPath, task);
-            return task;
-        }
-
-        private async Task<AvatarPrefab> LoadAssetBundle(string fullPath, IProgress<float> progress, CancellationToken cancellationToken)
-        {
             AssetBundle assetBundle = null;
             AvatarPrefab avatarPrefab = null;
 
@@ -154,8 +138,6 @@ namespace CustomAvatar.Avatar
                 {
                     await assetBundle.UnloadAsync(avatarPrefab == null);
                 }
-
-                _tasks.Remove(fullPath);
             }
         }
     }
