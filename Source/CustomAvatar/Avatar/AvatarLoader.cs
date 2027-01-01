@@ -119,19 +119,24 @@ namespace CustomAvatar.Avatar
 
                 AvatarPrefab avatarPrefab = _container.InstantiateComponent<AvatarPrefab>(prefabObject);
 
-                prefabObject.hideFlags |= HideFlags.DontUnloadUnusedAsset;
-                prefabObject.name = $"AvatarPrefab({avatarPrefab.descriptor.name})";
-                prefabObject.SetActive(false);
+                try
+                {
+                    prefabObject.hideFlags |= HideFlags.DontUnloadUnusedAsset;
+                    prefabObject.name = $"AvatarPrefab({avatarPrefab.descriptor.name})";
+                    prefabObject.SetActive(false);
 
-                await ShaderRepair.FixShadersOnGameObjectAsync(prefabObject);
+                    await ShaderRepair.FixShadersOnGameObjectAsync(prefabObject);
 
-                cancellationToken.ThrowIfCancellationRequested();
+                    cancellationToken.ThrowIfCancellationRequested();
 
-                prefabObject.hideFlags &= ~HideFlags.DontUnloadUnusedAsset;
+                    await assetBundle.UnloadAsync(false);
 
-                await assetBundle.UnloadAsync(false);
-
-                return avatarPrefab;
+                    return avatarPrefab;
+                }
+                finally
+                {
+                    prefabObject.hideFlags &= ~HideFlags.DontUnloadUnusedAsset;
+                }
             }
             catch
             {
