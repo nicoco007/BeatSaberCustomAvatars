@@ -211,6 +211,7 @@ namespace CustomAvatar.Player
             {
                 _logger.LogInformation("Writing cache to " + _avatarCacheStore.cacheFilePath);
                 _avatarCacheStore.Save();
+                _avatarCacheStore.Dispose();
             }
             catch (Exception ex)
             {
@@ -317,17 +318,19 @@ namespace CustomAvatar.Player
         {
             AvatarPrefab avatar = await _avatarLoader.LoadFromFileAsync(fullPath, progress, cancellationToken);
 
-            if (cancellationToken.IsCancellationRequested)
+            try
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+
+                await _avatarCacheStore.InsertOrUpdateAsync(avatar, fullPath, cancellationToken);
+
+                return avatar;
+            }
+            catch
             {
                 Destroy(avatar.gameObject);
-                cancellationToken.ThrowIfCancellationRequested();
+                throw;
             }
-
-            AvatarInfo info = new(avatar, fullPath);
-
-            _avatarCacheStore[info.fileName] = info;
-
-            return avatar;
         }
 
         private void SwitchToAvatar(AvatarPrefab avatar, string fullPath)
@@ -340,13 +343,8 @@ namespace CustomAvatar.Player
                 return;
             }
 
-            AvatarInfo avatarInfo = new(avatar, fullPath);
-
-            // cache avatar info since loading asset bundles is expensive
-            _avatarCacheStore[avatarInfo.fileName] = avatarInfo;
-
             currentlySpawnedAvatar = _spawner.SpawnAvatar(avatar, _container.Resolve<VRPlayerInput>(), _containerTransform);
-            currentAvatarSettings = _settings.GetAvatarSettings(avatarInfo.fileName);
+            currentAvatarSettings = _settings.GetAvatarSettings(Path.GetFileName(fullPath));
 
             ResizeCurrentAvatar();
             UpdateFirstPersonVisibility();

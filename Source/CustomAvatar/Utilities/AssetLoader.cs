@@ -27,8 +27,6 @@ namespace CustomAvatar.Utilities
 {
     internal class AssetLoader : IDisposable
     {
-        private struct VoidResult { }
-
         private readonly ILogger<AssetLoader> _logger;
 
         protected AssetLoader(ILogger<AssetLoader> logger)

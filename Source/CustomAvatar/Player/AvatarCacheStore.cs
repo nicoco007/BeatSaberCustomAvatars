@@ -14,9 +14,12 @@
 //  You should have received a copy of the GNU Lesser General Public License
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using CustomAvatar.Avatar;
 using CustomAvatar.Utilities;
 using CustomAvatar.Utilities.Protobuf;
@@ -26,7 +29,7 @@ using UnityEngine;
 
 namespace CustomAvatar.Player
 {
-    internal class AvatarCacheStore
+    internal class AvatarCacheStore : IDisposable
     {
         private const string kCacheFileName = "cache.dat";
 
@@ -47,7 +50,6 @@ namespace CustomAvatar.Player
         public AvatarInfo this[string fileName]
         {
             get => _avatarInfoCollection.avatarInfos[fileName];
-            set => _avatarInfoCollection.avatarInfos[fileName] = value;
         }
 
         public string directory { get; }
@@ -82,6 +84,42 @@ namespace CustomAvatar.Player
             File.SetAttributes(cacheFilePath, FileAttributes.Hidden);
         }
 
+        public void Dispose()
+        {
+            foreach (AvatarInfo avatarInfo in _avatarInfoCollection.avatarInfos.Values)
+            {
+                avatarInfo.Dispose();
+            }
+
+            _avatarInfoCollection.avatarInfos.Clear();
+        }
+
+        public async Task<AvatarInfo> InsertOrUpdateAsync(AvatarPrefab avatar, string fullPath, CancellationToken cancellationToken)
+        {
+            AvatarInfo info = await AvatarInfo.CreateAsync(avatar, fullPath);
+
+            try
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+
+                string fileName = Path.GetFileName(fullPath);
+
+                if (_avatarInfoCollection.avatarInfos.TryGetValue(fileName, out AvatarInfo previous))
+                {
+                    previous.Dispose();
+                }
+
+                _avatarInfoCollection.avatarInfos[fileName] = info;
+
+                return info;
+            }
+            catch
+            {
+                info.Dispose();
+                throw;
+            }
+        }
+
         public bool TryGetValue(string fileName, out AvatarInfo avatarInfo)
         {
             return _avatarInfoCollection.avatarInfos.TryGetValue(fileName, out avatarInfo);
@@ -93,13 +131,16 @@ namespace CustomAvatar.Player
             {
                 if (!PathHelpers.IsValidFileName(kvp.Key))
                 {
+                    kvp.Value.Dispose();
                     _avatarInfoCollection.avatarInfos.Remove(kvp.Key);
+                    continue;
                 }
 
                 string fullPath = Path.Join(directory, kvp.Key);
 
                 if (!File.Exists(fullPath) || !kvp.Value.IsForFile(fullPath))
                 {
+                    kvp.Value.Dispose();
                     _avatarInfoCollection.avatarInfos.Remove(kvp.Key);
                 }
             }
