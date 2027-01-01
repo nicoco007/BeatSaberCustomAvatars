@@ -311,6 +311,8 @@ namespace CustomAvatar.Player
                 _logger.LogError(ex);
 
                 avatarLoadFailed?.Invoke(ex);
+
+                throw;
             }
         }
 

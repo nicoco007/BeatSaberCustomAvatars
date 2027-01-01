@@ -298,8 +298,6 @@ namespace CustomAvatar.UI
             }
             catch (Exception ex)
             {
-                _logger.LogError($"Failed to load avatar '{avatar.fileName}'\n{ex}");
-
                 avatar.SetException(ex);
             }
         }
