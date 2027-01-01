@@ -84,7 +84,7 @@ namespace CustomAvatar.Avatar
                 // property will be accessed in an Update() loop, this should *hopefully* be fine
                 _ = UnityMainThreadTaskScheduler.Factory.StartNew(async () =>
                 {
-                    while (assetBundleCreateRequest.progress < 1f)
+                    while (assetBundleCreateRequest.progress < 1f && !assetBundleCreateRequest.isDone)
                     {
                         cancellationToken.ThrowIfCancellationRequested();
                         progress.Report(assetBundleCreateRequest.progress);
