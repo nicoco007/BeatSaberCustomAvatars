@@ -31,6 +31,7 @@ namespace CustomAvatar.UI
         private static readonly Color kErrorTextColor = new(0.65f, 0.11f, 0.16f);
 
         [SerializeField] private Sprite _fallbackIcon;
+        [SerializeField] private Sprite _exceptionIcon;
         [SerializeField] private CanvasGroup _canvasGroup;
         [SerializeField] private ImageView _backgroundImage;
         [SerializeField] private CurvedTextMeshPro _nameText;
@@ -58,9 +59,10 @@ namespace CustomAvatar.UI
             }
         }
 
-        public void Init(LevelListTableCell originalTableCell, PlatformLeaderboardViewController platformLeaderboardViewController, Sprite fallbackIcon)
+        public void Init(LevelListTableCell originalTableCell, PlatformLeaderboardViewController platformLeaderboardViewController, Sprite fallbackIcon, Sprite exceptionIcon)
         {
             _fallbackIcon = fallbackIcon;
+            _exceptionIcon = exceptionIcon;
 
             DestroyImmediate(originalTableCell._songBpmText.gameObject);
             DestroyImmediate(originalTableCell._songDurationText.gameObject);
@@ -179,11 +181,10 @@ namespace CustomAvatar.UI
 
         private void UpdateData()
         {
-            _cover.sprite = listItem.icon != null ? listItem.icon : _fallbackIcon;
-
             if (listItem.loadException != null)
             {
                 interactable = false;
+                _cover.sprite = _exceptionIcon;
                 _nameText.text = $"Failed to load {listItem.name}";
                 _nameText.color = kErrorTextColor;
                 _authorText.text = $"{listItem.loadException.GetType().Name}: {listItem.loadException.Message}";
@@ -194,6 +195,7 @@ namespace CustomAvatar.UI
             else
             {
                 interactable = listItem.isLoaded;
+                _cover.sprite = listItem.icon != null ? listItem.icon : _fallbackIcon;
                 _nameText.text = listItem.name;
                 _nameText.color = kRegularTextColor;
                 _authorText.text = listItem.author;

@@ -156,7 +156,7 @@ namespace CustomAvatar.UI
 
             LevelListTableCell originalTableCell = gameObject.GetComponent<LevelListTableCell>();
             AvatarListTableCell tableCell = gameObject.AddComponent<AvatarListTableCell>();
-            tableCell.Init(originalTableCell, _leaderboardViewController, _blankAvatarSprite);
+            tableCell.Init(originalTableCell, _leaderboardViewController, _blankAvatarSprite, _loadErrorSprite);
 
             DestroyImmediate(originalTableCell);
 
@@ -300,7 +300,7 @@ namespace CustomAvatar.UI
             {
                 _logger.LogError($"Failed to load avatar '{avatar.fileName}'\n{ex}");
 
-                avatar.SetException(ex, _loadErrorSprite);
+                avatar.SetException(ex);
             }
         }
 
@@ -320,7 +320,7 @@ namespace CustomAvatar.UI
                 _logger.LogError($"Failed to load avatar '{avatar.fileName}'");
                 _logger.LogError(ex);
 
-                avatar.SetException(ex, _loadErrorSprite);
+                avatar.SetException(ex);
             }
         }
 

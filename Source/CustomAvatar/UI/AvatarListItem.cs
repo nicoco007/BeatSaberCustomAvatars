@@ -89,10 +89,9 @@ namespace CustomAvatar.UI
             NotifyPropertyChanged(string.Empty);
         }
 
-        public void SetException(Exception exception, Sprite icon)
+        public void SetException(Exception exception)
         {
             this.loadException = exception;
-            this.icon = icon;
 
             NotifyPropertyChanged(string.Empty);
         }
