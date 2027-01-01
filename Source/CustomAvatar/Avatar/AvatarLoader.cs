@@ -107,6 +107,8 @@ namespace CustomAvatar.Avatar
             {
                 cancellationToken.ThrowIfCancellationRequested();
 
+                assetBundle.hideFlags |= HideFlags.DontUnloadUnusedAsset;
+
                 AssetBundleRequest assetBundleRequest = await assetBundle.LoadAssetWithSubAssetsAsync<GameObject>(kGameObjectName);
                 GameObject prefabObject = (GameObject)assetBundleRequest.asset;
 
@@ -142,6 +144,13 @@ namespace CustomAvatar.Avatar
             {
                 await assetBundle.UnloadAsync(true);
                 throw;
+            }
+            finally
+            {
+                if (assetBundle != null)
+                {
+                    assetBundle.hideFlags &= ~HideFlags.DontUnloadUnusedAsset;
+                }
             }
         }
     }
