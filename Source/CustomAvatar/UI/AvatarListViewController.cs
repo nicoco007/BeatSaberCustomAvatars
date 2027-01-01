@@ -165,7 +165,7 @@ namespace CustomAvatar.UI
 
         private async void OnAvatarClicked(TableView table, int row)
         {
-            await _avatarManager.SwitchToAvatarAsync(avatars[row].fileName, _mirrorViewController);
+            await SwitchToAvatarAsync(avatars[row]);
         }
 
         private void OnAvatarChanged(SpawnedAvatar avatar)
@@ -289,7 +289,11 @@ namespace CustomAvatar.UI
         {
             try
             {
-                await _avatarManager.SwitchToAvatarAsync(avatar.fileName, avatar);
+                await _avatarManager.SwitchToAvatarAsync(avatar.fileName, new Progress<float>(value =>
+                {
+                    _mirrorViewController.Report(value);
+                    avatar.Report(value);
+                }));
 
                 if (_avatarManager.TryGetCachedAvatarInfo(avatar.fileName, out AvatarInfo avatarInfo))
                 {
