@@ -14,15 +14,10 @@
 //  You should have received a copy of the GNU Lesser General Public License
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Runtime.Serialization;
 using CustomAvatar.Avatar;
 using CustomAvatar.Player;
 using CustomAvatar.Rendering;
 using CustomAvatar.Utilities;
-using Newtonsoft.Json;
 using UnityEngine;
 
 namespace CustomAvatar.Configuration
@@ -43,32 +38,7 @@ namespace CustomAvatar.Configuration
         public ObservableValue<HmdCameraBehaviour> hmdCameraBehaviour { get; } = new ObservableValue<HmdCameraBehaviour>(HmdCameraBehaviour.HmdOnly);
         public ObservableValue<SkinWeights> skinWeights { get; } = new ObservableValue<SkinWeights>(SkinWeights.FourBones);
         public Mirror mirror { get; } = new Mirror();
-
-        [JsonProperty(PropertyName = "avatarSpecificSettings", Order = int.MaxValue)]
-        private readonly SortedDictionary<string, AvatarSpecificSettings> _avatarSpecificSettings = new();
-
-        [OnSerializing]
-        private void OnSerializing(StreamingContext context)
-        {
-            RemoveInvalidAvatarSettings();
-        }
-
-        [OnDeserialized]
-        private void OnDeserialized(StreamingContext context)
-        {
-            RemoveInvalidAvatarSettings();
-        }
-
-        private void RemoveInvalidAvatarSettings()
-        {
-            foreach (string fileName in _avatarSpecificSettings.Keys.ToList())
-            {
-                if (!PathHelpers.IsValidFileName(fileName) || !File.Exists(Path.Join(PlayerAvatarManager.kCustomAvatarsPath, fileName)))
-                {
-                    _avatarSpecificSettings.Remove(fileName);
-                }
-            }
-        }
+        public bool ignoreFirstPersonExclusions { get; set; } = false;
 
         public class Mirror
         {
@@ -76,22 +46,6 @@ namespace CustomAvatar.Configuration
             public ObservableValue<int> antiAliasingLevel { get; } = new ObservableValue<int>(1);
             public ObservableValue<bool> useFakeMirrorBeta { get; } = new ObservableValue<bool>(false);
             public bool renderInExternalCameras { get; set; } = false;
-        }
-
-        public class AvatarSpecificSettings
-        {
-            public bool ignoreExclusions { get; set; } = false;
-        }
-
-        public AvatarSpecificSettings GetAvatarSettings(string fileName)
-        {
-            if (!_avatarSpecificSettings.TryGetValue(fileName, out AvatarSpecificSettings value))
-            {
-                value = new AvatarSpecificSettings();
-                _avatarSpecificSettings.Add(fileName, value);
-            }
-
-            return value;
         }
     }
 }

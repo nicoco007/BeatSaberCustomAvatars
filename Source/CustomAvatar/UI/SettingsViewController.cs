@@ -33,7 +33,6 @@ namespace CustomAvatar.UI
     internal class SettingsViewController : BSMLAutomaticViewController
     {
         protected GeneralSettingsHost generalSettingsHost;
-        protected AvatarSpecificSettingsHost avatarSpecificSettingsHost;
         protected FullBodyTrackingCalibrationHost fullBodyTrackingCalibrationHost;
         protected InterfaceSettingsHost interfaceSettingsHost;
         protected AdditionalTab[] additionalMenuTabs;
@@ -51,7 +50,6 @@ namespace CustomAvatar.UI
             PluginMetadata pluginMetadata,
             TrackingRig trackingRig,
             GeneralSettingsHost generalSettingsHost,
-            AvatarSpecificSettingsHost avatarSpecificSettingsHost,
             FullBodyTrackingCalibrationHost fullBodyTrackingCalibrationHost,
             InterfaceSettingsHost interfaceSettingsHost,
             BSMLParser bsmlParser)
@@ -61,7 +59,6 @@ namespace CustomAvatar.UI
             _trackingRig = trackingRig;
             _bsmlParser = bsmlParser;
             this.generalSettingsHost = generalSettingsHost;
-            this.avatarSpecificSettingsHost = avatarSpecificSettingsHost;
             this.fullBodyTrackingCalibrationHost = fullBodyTrackingCalibrationHost;
             this.interfaceSettingsHost = interfaceSettingsHost;
         }
@@ -101,7 +98,6 @@ namespace CustomAvatar.UI
             }
 
             generalSettingsHost.DidActivate(firstActivation, addedToHierarchy, screenSystemEnabling);
-            avatarSpecificSettingsHost.DidActivate(firstActivation, addedToHierarchy, screenSystemEnabling);
             fullBodyTrackingCalibrationHost.DidActivate(firstActivation, addedToHierarchy, screenSystemEnabling);
 
             foreach (IViewControllerHost viewControllerHost in _avatarsMenuTabs.Select(t => t.host).OfType<IViewControllerHost>())
@@ -117,7 +113,6 @@ namespace CustomAvatar.UI
             base.DidDeactivate(removedFromHierarchy, screenSystemDisabling);
 
             generalSettingsHost.DidDeactivate(removedFromHierarchy, screenSystemDisabling);
-            avatarSpecificSettingsHost.DidDeactivate(removedFromHierarchy, screenSystemDisabling);
             fullBodyTrackingCalibrationHost.DidDeactivate(removedFromHierarchy, screenSystemDisabling);
 
             foreach (IViewControllerHost viewControllerHost in _avatarsMenuTabs.Select(t => t.host).OfType<IViewControllerHost>())

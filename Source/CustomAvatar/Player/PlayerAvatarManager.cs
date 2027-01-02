@@ -69,8 +69,6 @@ namespace CustomAvatar.Player
         /// </summary>
         public float scaledEyeHeight => currentlySpawnedAvatar != null ? scale * currentlySpawnedAvatar.prefab.eyeHeight : BeatSaberUtilities.kDefaultPlayerEyeHeight;
 
-        internal Settings.AvatarSpecificSettings currentAvatarSettings { get; private set; }
-
         internal string currentAvatarFileName
         {
             get => _settings.previousAvatarPath;
@@ -118,13 +116,10 @@ namespace CustomAvatar.Player
 
         internal bool ignoreFirstPersonExclusions
         {
-            get => currentAvatarSettings?.ignoreExclusions ?? false;
+            get => _settings.ignoreFirstPersonExclusions;
             set
             {
-                if (currentAvatarSettings != null)
-                {
-                    currentAvatarSettings.ignoreExclusions = value;
-                }
+                _settings.ignoreFirstPersonExclusions = value;
 
                 UpdateFirstPersonVisibility();
             }
@@ -281,7 +276,6 @@ namespace CustomAvatar.Player
             }
 
             currentlySpawnedAvatar = null;
-            currentAvatarSettings = null;
 
             if (string.IsNullOrEmpty(fileName))
             {
@@ -359,7 +353,6 @@ namespace CustomAvatar.Player
             }
 
             currentlySpawnedAvatar = _spawner.SpawnAvatar(avatar, _container.Resolve<VRPlayerInput>(), _containerTransform);
-            currentAvatarSettings = _settings.GetAvatarSettings(Path.GetFileName(fullPath));
 
             ResizeCurrentAvatar();
             UpdateFirstPersonVisibility();

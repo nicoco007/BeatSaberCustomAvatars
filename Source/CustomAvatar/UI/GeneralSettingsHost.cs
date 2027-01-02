@@ -123,6 +123,16 @@ namespace CustomAvatar.UI
             }
         }
 
+        public bool ignoreFirstPersonExclusions
+        {
+            get => _settings.ignoreFirstPersonExclusions;
+            set
+            {
+                _settings.ignoreFirstPersonExclusions = value;
+                NotifyPropertyChanged();
+            }
+        }
+
         public bool isMeasureButtonEnabled => _trackingRig.areBothHandsTracking;
 
         // TODO: find or create a better cancel icon

@@ -42,7 +42,6 @@ namespace CustomAvatar.Zenject
 
             Container.Bind<TrackerStatusHost>().AsSingle();
             Container.Bind<GeneralSettingsHost>().AsSingle();
-            Container.Bind<AvatarSpecificSettingsHost>().AsSingle();
             Container.Bind<FullBodyTrackingCalibrationHost>().AsSingle();
             Container.Bind<InterfaceSettingsHost>().AsSingle();
 
